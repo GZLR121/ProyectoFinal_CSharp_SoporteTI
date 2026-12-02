@@ -18,3 +18,6 @@ Aplicación de escritorio empresarial desarrollada en **C# (.NET 8 Windows Forms
 1. Abrir `SistemaSoporteTI.sln` en Visual Studio 2022+ o ejecutar `dotnet test` / `dotnet build`.
 2. Asegurar instancia SQL Server LocalDB (`(localdb)\MSSQLLocalDB`) o ajustar `CadenaConexionSql` en `appsettings.json`.
 3. Al iniciar `SistemaSoporteTI.exe`, el sistema verifica automáticamente si existe `SoporteTIDB` y ejecuta `Datos\Scripts\SoporteTIDB.sql` en caso necesario.
+
+## Repositorio Oficial en GitHub
+* https://github.com/GZLR121/ProyectoFinal_CSharp_SoporteTI
