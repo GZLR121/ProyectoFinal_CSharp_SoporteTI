@@ -1,0 +1,17 @@
+CodigoSku,Tipo,Nombre,Descripcion,PrecioUnitario,Stock,StockMinimo
+REF-NVME500,Refaccion,"SSD NVMe M.2 Kingston 500GB PCIe 4.0","Actualizacion de precio proveedor mayo",820.00,20,4
+REF-RAM16D4,Refaccion,"Memoria RAM DDR4 16GB 3200MHz SODIMM","Actualizacion de precio proveedor",740.00,18,4
+SRV-MANT,Servicio,"Mantenimiento Preventivo + Pasta Térmica","Tarifa ajustada temporada",620.00,999,10
+REF-PASTA,Refaccion,"Jeringa Pasta Térmica Arctic MX-6 4g","Reposicion de almacen",$210.00,25,5
+REF-HUBUSBC,Refaccion,"Hub USB-C 8 en 1 HDMI 4K + Ethernet","Adaptador multipuerto aluminio",$680.00,15,4
+REF-HUBUSBC,Refaccion,"Hub USB-C 8 en 1 HDMI 4K + Ethernet","Registro duplicado en CSV con suma stock",$695.00,5,4
+REF-WIFIAX,Refaccion,"Tarjeta Wi-Fi 6E AX210 M.2 Dual Band","Modulo inalambrico Bluetooth 5.3",540.00,12,3
+REF-CORRUPTA1,Refaccion,"Fuente 750W Modular","Precio texto invalido",NO_ES_NUMERO,6,2
+REF-CORRUPTA2,Refaccion,"Teclado Mecanico Compacto","Stock negativo invalido",950.00,-4,2
+LINEA_INCOMPLETA_SOLO_TRES_COLUMNAS,Refaccion,FaltaPrecioYStock
+REF-TECLAT,Refaccion,"Teclado Retroiluminado Dell Latitude","Repuesto original espanol",890.00,8,2
+SRV-BIOS,Servicio,"Actualizacion y Recuperacion de BIOS/UEFI","Programacion SPI en tarjeta madre",1150.00,999,5
+REF-THERMAL,Refaccion,"Pad Termico Silicona 1.5mm 100x100mm","Alta disipacion VRM y memorias GPU",$165.00,30,6
+REF-NVME500,Refaccion,"SSD NVMe M.2 Kingston 500GB PCIe 4.0","Segundo lote mismo CSV",820.00,4,4
+REF-CABLEHD,Refaccion,"Cable HDMI 2.1 Ultra High Speed 2m","Soporte 8K 60Hz trenzado",230.00,22,5
+REF-DISIP,Refaccion,"Disipador Torre CPU 4 Heatpipes ARGB","Compatible Intel LGA1700 y AM5",760.00,9,3
