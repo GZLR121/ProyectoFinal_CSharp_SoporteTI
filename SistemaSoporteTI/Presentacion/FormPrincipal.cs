@@ -18,6 +18,40 @@ namespace SistemaSoporteTI.Presentacion
     /// </summary>
     public partial class FormPrincipal : Form
     {
+        private static readonly string[] _tiposEquipoCanonicos =
+        {
+            "Laptop", "Desktop", "Workstation", "Servidor", "All-in-One", "Impresora Red"
+        };
+
+        private static readonly Dictionary<string, string> _catalogoNombresIngles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["SRV-DIAG"] = "Advanced Technical Diagnostics",
+            ["SRV-MANT"] = "Preventive Maintenance + Thermal Paste",
+            ["SRV-SO"] = "OS Installation + Drivers + Data Backup",
+            ["SRV-REC"] = "Logical Data Recovery",
+            ["SRV-MIC"] = "Microsoldering & Motherboard Reballing",
+            ["SRV-RED"] = "Network / NAS Server Configuration",
+            ["SRV-BIOS"] = "BIOS/UEFI Firmware Update & Recovery",
+            ["REF-NVME500"] = "Kingston 500GB NVMe M.2 PCIe 4.0 SSD",
+            ["REF-NVME1TB"] = "Samsung 980 Pro 1TB NVMe M.2 SSD",
+            ["REF-RAM16D4"] = "16GB DDR4 3200MHz SODIMM Memory",
+            ["REF-RAM16D5"] = "16GB DDR5 5600MHz SODIMM Memory",
+            ["REF-PASTA"] = "Arctic MX-6 4g Thermal Paste Syringe",
+            ["REF-BATT4"] = "Original ThinkPad T14 Internal Battery",
+            ["REF-FUE650"] = "ATX 650W 80+ Bronze Power Supply",
+            ["REF-PAN15"] = "15.6 FHD IPS 30-Pin Laptop Display Panel",
+            ["REF-CADDY"] = "2.5 SATA to USB 3.0 Aluminum Caddy",
+            ["REF-COOL"] = "120mm PWM Heatsink Cooling Fan",
+            ["REF-UPS800"] = "800VA/480W AVR Uninterruptible Power Supply",
+            ["REF-RJ45"] = "Shielded Cat6 RJ45 Connector Kit (10 pcs)",
+            ["REF-HUBUSBC"] = "USB-C 8-in-1 Hub HDMI 4K + Ethernet",
+            ["REF-WIFIAX"] = "Wi-Fi 6E AX210 M.2 Dual Band Card",
+            ["REF-TECLAT"] = "Dell Latitude Backlit Replacement Keyboard",
+            ["REF-THERMAL"] = "Silicone Thermal Pad 1.5mm 100x100mm",
+            ["REF-CABLEHD"] = "HDMI 2.1 Ultra High Speed Cable 2m",
+            ["REF-DISIP"] = "4-Heatpipe ARGB Tower CPU Cooler"
+        };
+
         private readonly ServicioConfiguracionJson _servicioConfig;
         private readonly GestorIdiomaService _gestorIdioma;
         private readonly ValidadorAgendaService _validadorAgenda;
@@ -35,7 +69,9 @@ namespace SistemaSoporteTI.Presentacion
         private List<ItemCatalogo> _catalogoActual = new List<ItemCatalogo>();
         private List<DetalleOrden> _partidasEnCaptura = new List<DetalleOrden>();
         private ResultadoAuditoriaCsv? _auditoriaCsvActual;
+        private string _rutaUltimoCsvAuditado = string.Empty;
         private bool _actualizandoComboIdioma;
+        private bool _actualizandoCombosTraducidos;
 
         /// <summary>
         /// Inicializa dependencias, asegura la base de datos SQL Server, carga la configuración JSON y aplica el idioma inicial.
@@ -110,12 +146,172 @@ namespace SistemaSoporteTI.Presentacion
             ActualizarAgendaTecnicoYValidar();
         }
 
+        private bool EsIngles() =>
+            string.Equals(_gestorIdioma.EtiquetasActuales.Idioma, "English", StringComparison.OrdinalIgnoreCase);
+
+        private string TraducirEstatus(EstatusOrden est)
+        {
+            bool en = EsIngles();
+            return est switch
+            {
+                EstatusOrden.Pendiente => en ? "Pending" : "Pendiente",
+                EstatusOrden.EnProceso => en ? "In Progress" : "En Proceso",
+                EstatusOrden.Finalizada => en ? "Completed" : "Finalizada",
+                EstatusOrden.Cancelada => en ? "Cancelled" : "Cancelada",
+                _ => est.ToString()
+            };
+        }
+
+        private string TraducirModalidad(TipoServicioOrden tipo)
+        {
+            bool en = EsIngles();
+            return tipo switch
+            {
+                TipoServicioOrden.UrgenteExpress => en ? "Urgent / Express" : "Urgente / Express",
+                TipoServicioOrden.ConGarantia => en ? "Under Warranty" : "Con Garantía",
+                _ => en ? "Standard" : "Estándar"
+            };
+        }
+
+        private string TraducirMembresia(NivelMembresiaCliente mem)
+        {
+            bool en = EsIngles();
+            return mem switch
+            {
+                NivelMembresiaCliente.Frecuente => en ? "Frequent" : "Frecuente",
+                NivelMembresiaCliente.CorporativoVip => en ? "Corporate VIP" : "Corporativo VIP",
+                _ => "General"
+            };
+        }
+
+        private string TraducirTipoItem(TipoItemCatalogo tipo)
+        {
+            bool en = EsIngles();
+            return tipo == TipoItemCatalogo.Servicio
+                ? (en ? "Service" : "Servicio")
+                : (en ? "Spare Part" : "Refacción");
+        }
+
+        private string TraducirTipoItemTexto(string tipo)
+        {
+            bool en = EsIngles();
+            if (string.Equals(tipo, "Servicio", StringComparison.OrdinalIgnoreCase))
+                return en ? "Service" : "Servicio";
+            return en ? "Spare Part" : "Refacción";
+        }
+
+        private string TraducirAccionCsv(AccionReconciliacionCsv accion)
+        {
+            bool en = EsIngles();
+            return accion == AccionReconciliacionCsv.InsertarNuevo
+                ? (en ? "Insert New" : "Insertar Nuevo")
+                : (en ? "Update Existing" : "Actualizar Existente");
+        }
+
+        private string TraducirTipoEquipoTexto(string tipoCanonico)
+        {
+            if (!EsIngles()) return tipoCanonico;
+            return tipoCanonico switch
+            {
+                "Servidor" => "Server",
+                "Impresora Red" => "Network Printer",
+                _ => tipoCanonico
+            };
+        }
+
+        private string TraducirNombreCatalogo(string sku, string nombreOriginal)
+        {
+            if (EsIngles() && _catalogoNombresIngles.TryGetValue(sku ?? string.Empty, out string? traducido))
+            {
+                return traducido;
+            }
+            return nombreOriginal;
+        }
+
+        private string TraducirEspecialidadTecnico(string especialidad)
+        {
+            if (!EsIngles()) return especialidad;
+            return especialidad switch
+            {
+                "Microelectrónica, Diagnóstico y Servidores" => "Microelectronics, Diagnostics & Servers",
+                "Redes, Virtualización y Recuperación de Datos" => "Networking, Virtualization & Data Recovery",
+                "Mantenimiento Preventivo, Workstations y macOS" => "Preventive Maintenance, Workstations & macOS",
+                "Sistemas Operativos, Respaldo y Periféricos" => "Operating Systems, Backups & Peripherals",
+                _ => especialidad
+            };
+        }
+
+        private string TraducirMotivoErrorCsv(string motivo)
+        {
+            if (!EsIngles()) return motivo;
+            if (motivo.StartsWith("Columnas incompletas", StringComparison.OrdinalIgnoreCase))
+            {
+                int idxPar = motivo.IndexOf('(');
+                string conteo = idxPar >= 0 ? motivo.Substring(idxPar).Replace("esperadas", "expected") : "";
+                return $"Incomplete columns {conteo}".Trim();
+            }
+            if (motivo.StartsWith("Código SKU inválido", StringComparison.OrdinalIgnoreCase))
+                return "Invalid or too short SKU code.";
+            if (motivo.StartsWith("Tipo '", StringComparison.OrdinalIgnoreCase))
+                return motivo.Replace("Tipo '", "Invalid type '").Replace("' inválido (use 'Servicio' o 'Refaccion').", "' (use 'Servicio' or 'Refaccion').");
+            if (motivo.StartsWith("El nombre del servicio", StringComparison.OrdinalIgnoreCase))
+                return "Service or spare part name is required.";
+            if (motivo.StartsWith("Precio unitario inválido", StringComparison.OrdinalIgnoreCase))
+                return motivo.Replace("Precio unitario inválido", "Invalid unit price");
+            if (motivo.StartsWith("Cantidad de stock inválida", StringComparison.OrdinalIgnoreCase))
+                return motivo.Replace("Cantidad de stock inválida o negativa", "Invalid or negative stock quantity");
+            return motivo;
+        }
+
         private void InicializarCombosFijos()
         {
-            cmbTipoServicioOrden.DataSource = Enum.GetValues(typeof(TipoServicioOrden));
-            cmbMembresiaCliente.DataSource = Enum.GetValues(typeof(NivelMembresiaCliente));
+            RepoblarCombosTraducidos();
+            RefrescarCombosObjetosTraducidos();
             dtpFechaAgenda.Value = DateTime.Today;
             dtpHoraInicio.Value = DateTime.Today.AddHours(9);
+        }
+
+        private void RepoblarCombosTraducidos()
+        {
+            _actualizandoCombosTraducidos = true;
+            try
+            {
+                bool en = EsIngles();
+
+                int idxFiltro = cmbFiltroEstatus.SelectedIndex >= 0 ? cmbFiltroEstatus.SelectedIndex : 0;
+                cmbFiltroEstatus.Items.Clear();
+                cmbFiltroEstatus.Items.AddRange(en
+                    ? new object[] { "ALL", "Pending", "In Progress", "Completed", "Cancelled" }
+                    : new object[] { "TODOS", "Pendiente", "En Proceso", "Finalizada", "Cancelada" });
+                cmbFiltroEstatus.SelectedIndex = Math.Min(idxFiltro, cmbFiltroEstatus.Items.Count - 1);
+
+                int idxServicio = cmbTipoServicioOrden.SelectedIndex >= 0 ? cmbTipoServicioOrden.SelectedIndex : 0;
+                cmbTipoServicioOrden.DataSource = null;
+                cmbTipoServicioOrden.Items.Clear();
+                cmbTipoServicioOrden.Items.AddRange(en
+                    ? new object[] { "Standard", "Urgent / Express", "Under Warranty" }
+                    : new object[] { "Estándar", "Urgente / Express", "Con Garantía" });
+                cmbTipoServicioOrden.SelectedIndex = Math.Min(idxServicio, cmbTipoServicioOrden.Items.Count - 1);
+
+                int idxMembresia = cmbMembresiaCliente.SelectedIndex >= 0 ? cmbMembresiaCliente.SelectedIndex : 0;
+                cmbMembresiaCliente.DataSource = null;
+                cmbMembresiaCliente.Items.Clear();
+                cmbMembresiaCliente.Items.AddRange(en
+                    ? new object[] { "General", "Frequent", "Corporate VIP" }
+                    : new object[] { "General", "Frecuente", "Corporativo VIP" });
+                cmbMembresiaCliente.SelectedIndex = Math.Min(idxMembresia, cmbMembresiaCliente.Items.Count - 1);
+
+                int idxEquipo = cmbTipoEquipo.SelectedIndex >= 0 ? cmbTipoEquipo.SelectedIndex : 0;
+                cmbTipoEquipo.Items.Clear();
+                cmbTipoEquipo.Items.AddRange(en
+                    ? new object[] { "Laptop", "Desktop", "Workstation", "Server", "All-in-One", "Network Printer" }
+                    : new object[] { "Laptop", "Desktop", "Workstation", "Servidor", "All-in-One", "Impresora Red" });
+                cmbTipoEquipo.SelectedIndex = Math.Min(idxEquipo, cmbTipoEquipo.Items.Count - 1);
+            }
+            finally
+            {
+                _actualizandoCombosTraducidos = false;
+            }
         }
 
         private void SuscribirEventos()
@@ -130,7 +326,7 @@ namespace SistemaSoporteTI.Presentacion
             mnuAcercaDe.Click += (s, e) => MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgAcercaDe, _gestorIdioma.EtiquetasActuales.MnuAcercaDe, MessageBoxButtons.OK, MessageBoxIcon.Information);
 
             // Tablero
-            cmbFiltroEstatus.SelectedIndexChanged += (s, e) => CargarTableroOrdenes();
+            cmbFiltroEstatus.SelectedIndexChanged += (s, e) => { if (!_actualizandoCombosTraducidos) CargarTableroOrdenes(); };
             txtBuscarTablero.TextChanged += (s, e) => CargarTableroOrdenes();
             dgvTableroOrdenes.SelectionChanged += DgvTableroOrdenes_SelectionChanged;
             dgvTableroOrdenes.RowPrePaint += DgvTableroOrdenes_RowPrePaint;
@@ -140,9 +336,28 @@ namespace SistemaSoporteTI.Presentacion
             btnExportarCorteCsv.Click += BtnExportarCorteCsv_Click;
 
             // Órdenes y Agenda
-            cmbClienteOrden.SelectedIndexChanged += CmbClienteOrden_SelectedIndexChanged;
-            cmbTecnicoOrden.SelectedIndexChanged += (s, e) => ActualizarAgendaTecnicoYValidar();
-            cmbTipoServicioOrden.SelectedIndexChanged += (s, e) => RecalcularDesgloseOrdenEnVivo();
+            cmbClienteOrden.FormattingEnabled = true;
+            cmbClienteOrden.Format += (s, e) =>
+            {
+                if (e.ListItem is Cliente cli)
+                    e.Value = $"{cli.NombreCompleto} [{TraducirMembresia(cli.NivelMembresia)}]";
+            };
+            cmbTecnicoOrden.FormattingEnabled = true;
+            cmbTecnicoOrden.Format += (s, e) =>
+            {
+                if (e.ListItem is TecnicoEspecialista tec)
+                    e.Value = $"{tec.NombreCompleto} - {TraducirEspecialidadTecnico(tec.Especialidad)}";
+            };
+            cmbPartidaItem.FormattingEnabled = true;
+            cmbPartidaItem.Format += (s, e) =>
+            {
+                if (e.ListItem is ItemCatalogo item)
+                    e.Value = $"[{item.CodigoSku}] {TraducirNombreCatalogo(item.CodigoSku, item.Nombre)} (${item.PrecioUnitario:N2})";
+            };
+
+            cmbClienteOrden.SelectedIndexChanged += (s, e) => { if (!_actualizandoCombosTraducidos) CmbClienteOrden_SelectedIndexChanged(s, e); };
+            cmbTecnicoOrden.SelectedIndexChanged += (s, e) => { if (!_actualizandoCombosTraducidos) ActualizarAgendaTecnicoYValidar(); };
+            cmbTipoServicioOrden.SelectedIndexChanged += (s, e) => { if (!_actualizandoCombosTraducidos) RecalcularDesgloseOrdenEnVivo(); };
             dtpFechaAgenda.ValueChanged += (s, e) => ActualizarAgendaTecnicoYValidar();
             dtpHoraInicio.ValueChanged += (s, e) => { ActualizarAgendaTecnicoYValidar(); RecalcularDesgloseOrdenEnVivo(); };
             numDuracionMin.ValueChanged += (s, e) => ActualizarAgendaTecnicoYValidar();
@@ -219,7 +434,8 @@ namespace SistemaSoporteTI.Presentacion
             EtiquetasIdioma et = _gestorIdioma.EtiquetasActuales;
             Text = $"{_configuracion.NombreComercial} - {et.TituloVentana}";
             lblTituloNegocio.Text = $"{_configuracion.NombreComercial}";
-            lblInfoOperativa.Text = $"{et.TituloVentana} | IVA: {_configuracion.TasaImpuestoPorcentaje:N1}% | {_configuracion.HoraApertura}-{_configuracion.HoraCierre} | {_configuracion.Moneda}";
+            string etiquetaIva = EsIngles() ? "Tax" : "IVA";
+            lblInfoOperativa.Text = $"{et.TituloVentana} | {etiquetaIva}: {_configuracion.TasaImpuestoPorcentaje:N1}% | {_configuracion.HoraApertura}-{_configuracion.HoraCierre} | {_configuracion.Moneda}";
         }
 
         private void AplicarEtiquetasIdioma(EtiquetasIdioma et)
@@ -252,7 +468,7 @@ namespace SistemaSoporteTI.Presentacion
             btnExportarCorteCsv.Text = et.BtnExportarCorteCsv;
             grpInspeccionDetalle.Text = et.GrpInspeccionDetalle.Replace("&", "&&");
 
-            grpNuevaOrden.Text = et.GrpNuevaOrden;
+            grpNuevaOrden.Text = et.GrpNuevaOrden.Replace("&", "&&");
             lblClienteOrden.Text = et.LblClienteOrden;
             lblEquipoOrden.Text = et.LblEquipoOrden;
             lblTecnicoOrden.Text = et.LblTecnicoOrden;
@@ -265,12 +481,12 @@ namespace SistemaSoporteTI.Presentacion
             lblCantidadPartida.Text = et.LblCantidadPartida;
             btnAgregarPartida.Text = et.BtnAgregarPartida;
             btnQuitarPartida.Text = et.BtnQuitarPartida;
-            btnAgendarOrden.Text = et.BtnAgendarOrden;
+            btnAgendarOrden.Text = et.BtnAgendarOrden.Replace("&", "&&");
             btnReprogramarOrden.Text = et.BtnReprogramarOrden;
-            grpAgendaTecnico.Text = et.GrpAgendaTecnico;
-            grpResumenFinanciero.Text = et.GrpResumenFinanciero;
+            grpAgendaTecnico.Text = et.GrpAgendaTecnico.Replace("&", "&&");
+            grpResumenFinanciero.Text = et.GrpResumenFinanciero.Replace("&", "&&");
 
-            grpClientes.Text = et.GrpClientes;
+            grpClientes.Text = et.GrpClientes.Replace("&", "&&");
             lblBuscarCliente.Text = et.LblBuscarCliente;
             lblNombreCliente.Text = et.LblNombreCliente;
             lblRfcCliente.Text = et.LblRfcCliente;
@@ -283,7 +499,7 @@ namespace SistemaSoporteTI.Presentacion
             btnEliminarCliente.Text = et.BtnEliminarCliente;
             btnLimpiarCliente.Text = et.BtnLimpiarCliente;
 
-            grpEquipos.Text = et.GrpEquipos;
+            grpEquipos.Text = et.GrpEquipos.Replace("&", "&&");
             lblTipoEquipo.Text = et.LblTipoEquipo;
             lblMarcaEquipo.Text = et.LblMarcaEquipo;
             lblModeloEquipo.Text = et.LblModeloEquipo;
@@ -293,15 +509,15 @@ namespace SistemaSoporteTI.Presentacion
             btnActualizarEquipo.Text = et.BtnActualizarEquipo;
             btnEliminarEquipo.Text = et.BtnEliminarEquipo;
 
-            grpCatalogoSql.Text = et.GrpCatalogoSql;
+            grpCatalogoSql.Text = et.GrpCatalogoSql.Replace("&", "&&");
             lblBuscarCatalogo.Text = et.LblBuscarCatalogo;
-            grpImportadorCsv.Text = et.GrpImportadorCsv;
+            grpImportadorCsv.Text = et.GrpImportadorCsv.Replace("&", "&&");
             btnCargarCsvMuestra.Text = et.BtnCargarCsvMuestra;
             btnSeleccionarCsv.Text = et.BtnSeleccionarCsv;
             btnSincronizarCsvSql.Text = et.BtnSincronizarCsvSql;
-            lblBitacoraCsv.Text = et.LblBitacoraCsv;
+            lblBitacoraCsv.Text = et.LblBitacoraCsv.Replace("&", "&&");
 
-            grpConfigJson.Text = et.GrpConfigJson;
+            grpConfigJson.Text = et.GrpConfigJson.Replace("&", "&&");
             lblConfigNombre.Text = et.LblConfigNombre;
             lblConfigIva.Text = et.LblConfigIva;
             lblConfigApertura.Text = et.LblConfigApertura;
@@ -314,14 +530,56 @@ namespace SistemaSoporteTI.Presentacion
             btnProbarConexion.Text = et.BtnProbarConexion;
             btnGuardarConfigJson.Text = et.BtnGuardarConfigJson;
 
-            AplicarEncabezadosTabla(dgvTableroOrdenes, et.ColumnasTablero);
-            AplicarEncabezadosTabla(dgvClientes, et.ColumnasClientes);
-            AplicarEncabezadosTabla(dgvEquipos, et.ColumnasEquipos);
-            AplicarEncabezadosTabla(dgvCatalogoSql, et.ColumnasCatalogo);
-            AplicarEncabezadosTabla(dgvPreviewCsv, et.ColumnasPreviewCsv);
-            AplicarEncabezadosTabla(dgvPartidasOrden, et.ColumnasPartidas);
-            DgvTableroOrdenes_SelectionChanged(null, EventArgs.Empty);
+            RepoblarCombosTraducidos();
+            RefrescarCombosObjetosTraducidos();
+
+            if (_ordenesTablero.Count > 0 || dgvTableroOrdenes.Columns.Count > 0)
+            {
+                CargarTableroOrdenes();
+            }
+            if (_clientesActuales.Count > 0 || dgvClientes.Columns.Count > 0)
+            {
+                CargarClientes();
+            }
+            if (_catalogoActual.Count > 0 || dgvCatalogoSql.Columns.Count > 0)
+            {
+                CargarCatalogoSql();
+            }
+            RefrescarGridPartidas();
+            ActualizarAgendaTecnicoYValidar();
             RecalcularDesgloseOrdenEnVivo();
+            if (_auditoriaCsvActual != null)
+            {
+                RenderizarPreviewCsv();
+            }
+        }
+
+        private void RefrescarCombosObjetosTraducidos()
+        {
+            _actualizandoCombosTraducidos = true;
+            try
+            {
+                ReasignarDisplayCombo(cmbClienteOrden);
+                ReasignarDisplayCombo(cmbTecnicoOrden);
+                ReasignarDisplayCombo(cmbPartidaItem);
+            }
+            finally
+            {
+                _actualizandoCombosTraducidos = false;
+            }
+        }
+
+        private static void ReasignarDisplayCombo(ComboBox combo)
+        {
+            if (combo.DataSource == null) return;
+            int idx = combo.SelectedIndex;
+            object ds = combo.DataSource;
+            combo.DataSource = null;
+            combo.DataSource = ds;
+            if (idx >= 0 && idx < combo.Items.Count)
+            {
+                combo.SelectedIndex = idx;
+            }
         }
 
         private static void AplicarEncabezadosTabla(DataGridView grid, List<string> nombres)
@@ -383,9 +641,51 @@ namespace SistemaSoporteTI.Presentacion
             }
         }
 
+        private string ObtenerClaveEstatusFiltroSql()
+        {
+            return cmbFiltroEstatus.SelectedIndex switch
+            {
+                1 => "Pendiente",
+                2 => "EnProceso",
+                3 => "Finalizada",
+                4 => "Cancelada",
+                _ => "TODOS"
+            };
+        }
+
+        private TipoServicioOrden ObtenerModalidadSeleccionada()
+        {
+            return cmbTipoServicioOrden.SelectedIndex switch
+            {
+                1 => TipoServicioOrden.UrgenteExpress,
+                2 => TipoServicioOrden.ConGarantia,
+                _ => TipoServicioOrden.Estandar
+            };
+        }
+
+        private NivelMembresiaCliente ObtenerMembresiaSeleccionada()
+        {
+            return cmbMembresiaCliente.SelectedIndex switch
+            {
+                1 => NivelMembresiaCliente.Frecuente,
+                2 => NivelMembresiaCliente.CorporativoVip,
+                _ => NivelMembresiaCliente.General
+            };
+        }
+
+        private string ObtenerTipoEquipoCanonicoSeleccionado()
+        {
+            int idx = cmbTipoEquipo.SelectedIndex;
+            if (idx >= 0 && idx < _tiposEquipoCanonicos.Length)
+            {
+                return _tiposEquipoCanonicos[idx];
+            }
+            return "Laptop";
+        }
+
         private void CargarTableroOrdenes()
         {
-            string estatus = cmbFiltroEstatus.SelectedItem?.ToString() ?? "TODOS";
+            string estatus = ObtenerClaveEstatusFiltroSql();
             _ordenesTablero = _repoOrdenes.ObtenerOrdenes(estatus, txtBuscarTablero.Text);
 
             var vista = new List<object>(_ordenesTablero.Count);
@@ -408,10 +708,10 @@ namespace SistemaSoporteTI.Presentacion
                     Cliente = o.NombreCliente,
                     Equipo = o.EquipoResumen,
                     Tecnico = o.NombreTecnico,
-                    Modalidad = o.TipoServicio.ToString(),
+                    Modalidad = TraducirModalidad(o.TipoServicio),
                     Inicio = o.FechaHoraInicio.ToString("dd/MM HH:mm"),
                     Fin = o.FechaHoraFin.ToString("dd/MM HH:mm"),
-                    Estatus = o.Estatus.ToString(),
+                    Estatus = TraducirEstatus(o.Estatus),
                     Total = $"${o.Total:N2}"
                 });
             }
@@ -468,12 +768,14 @@ namespace SistemaSoporteTI.Presentacion
 
             OrdenServicio ord = _ordenesTablero[dgvTableroOrdenes.CurrentRow.Index];
             List<DetalleOrden> detalles = _repoOrdenes.ObtenerDetallesPorOrden(ord.IdOrden);
-            bool en = string.Equals(_gestorIdioma.EtiquetasActuales.Idioma, "English", StringComparison.OrdinalIgnoreCase);
+            bool en = EsIngles();
+            string estatusTxt = TraducirEstatus(ord.Estatus);
+            string modalidadTxt = TraducirModalidad(ord.TipoServicio);
 
             var sb = new StringBuilder();
             sb.AppendLine($"========================================");
-            sb.AppendLine(en ? $" FOLIO: {ord.Folio}" : $" FOLIO: {ord.Folio}");
-            sb.AppendLine(en ? $" STATUS: {ord.Estatus} | TIER: {ord.TipoServicio}" : $" ESTATUS: {ord.Estatus} | MODALIDAD: {ord.TipoServicio}");
+            sb.AppendLine($" FOLIO: {ord.Folio}");
+            sb.AppendLine(en ? $" STATUS: {estatusTxt} | TIER: {modalidadTxt}" : $" ESTATUS: {estatusTxt} | MODALIDAD: {modalidadTxt}");
             sb.AppendLine($"========================================");
             sb.AppendLine(en ? $"Client     : {ord.NombreCliente}" : $"Cliente    : {ord.NombreCliente}");
             sb.AppendLine(en ? $"Asset      : {ord.EquipoResumen}" : $"Equipo     : {ord.EquipoResumen}");
@@ -486,7 +788,8 @@ namespace SistemaSoporteTI.Presentacion
             sb.AppendLine(en ? $"APPLIED LINES ({detalles.Count}):" : $"PARTIDAS APLICADAS ({detalles.Count}):");
             foreach (DetalleOrden d in detalles)
             {
-                sb.AppendLine($" • [{d.CodigoSku}] {d.Cantidad}x {d.NombreItem}");
+                string nombreItem = TraducirNombreCatalogo(d.CodigoSku, d.NombreItem);
+                sb.AppendLine($" • [{d.CodigoSku}] {d.Cantidad}x {nombreItem}");
                 sb.AppendLine($"   @ ${d.PrecioUnitario:N2} = ${d.SubtotalLinea:N2}");
             }
             sb.AppendLine($"----------------------------------------");
@@ -504,7 +807,7 @@ namespace SistemaSoporteTI.Presentacion
         {
             if (dgvTableroOrdenes.CurrentRow == null || dgvTableroOrdenes.CurrentRow.Index >= _ordenesTablero.Count)
             {
-                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgSeleccioneOrden, "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgSeleccioneOrden, EsIngles() ? "Notice" : "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             OrdenServicio ord = _ordenesTablero[dgvTableroOrdenes.CurrentRow.Index];
@@ -516,10 +819,10 @@ namespace SistemaSoporteTI.Presentacion
         {
             if (dgvTableroOrdenes.CurrentRow == null || dgvTableroOrdenes.CurrentRow.Index >= _ordenesTablero.Count)
             {
-                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgSeleccioneOrden, "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgSeleccioneOrden, EsIngles() ? "Notice" : "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            DialogResult confirm = MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgConfirmarCancelacion, "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            DialogResult confirm = MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgConfirmarCancelacion, EsIngles() ? "Confirm" : "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (confirm == DialogResult.Yes)
             {
                 OrdenServicio ord = _ordenesTablero[dgvTableroOrdenes.CurrentRow.Index];
@@ -532,7 +835,7 @@ namespace SistemaSoporteTI.Presentacion
         {
             using var sfd = new SaveFileDialog
             {
-                Filter = "Archivos CSV (*.csv)|*.csv",
+                Filter = EsIngles() ? "CSV Files (*.csv)|*.csv" : "Archivos CSV (*.csv)|*.csv",
                 FileName = $"Corte_Ordenes_Cerradas_{DateTime.Now:yyyyMMdd}.csv"
             };
             if (sfd.ShowDialog() == DialogResult.OK)
@@ -540,6 +843,22 @@ namespace SistemaSoporteTI.Presentacion
                 int exportadas = _servicioCsv.ExportarOrdenesCerradasCsv(sfd.FileName, _ordenesTablero, _configuracion);
                 MessageBox.Show(string.Format(_gestorIdioma.EtiquetasActuales.MsgExportacionExitosa, exportadas, sfd.FileName), "CSV", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+        }
+
+        private string FormatearMensajeAgendaLocalizado(ResultadoValidacionAgenda res, DateTime inicio, DateTime fin)
+        {
+            if (!EsIngles()) return res.MensajeDetalle;
+
+            return res.CodigoMotivo switch
+            {
+                "OK" => $"Available slot ({inicio:HH:mm} - {fin:HH:mm}).",
+                "HORARIO_INVALIDO" => "End time must be strictly after start time.",
+                "FUERA_DE_JORNADA" => $"Requested time slot ({inicio:HH:mm} - {fin:HH:mm}) is outside business hours ({_configuracion.HoraApertura} - {_configuracion.HoraCierre}).",
+                "TRASLAPE" => res.HorarioSugeridoInicio.HasValue
+                    ? $"Schedule conflict detected with an existing order. Next available slot today: {res.HorarioSugeridoInicio.Value:HH:mm} to {res.HorarioSugeridoFin!.Value:HH:mm}."
+                    : "Schedule conflict detected. No available slots remain today.",
+                _ => res.MensajeDetalle
+            };
         }
 
         private void ActualizarAgendaTecnicoYValidar()
@@ -560,13 +879,16 @@ namespace SistemaSoporteTI.Presentacion
                     Inicio = c.FechaHoraInicio.ToString("HH:mm"),
                     Fin = c.FechaHoraFin.ToString("HH:mm"),
                     Cliente = c.NombreCliente,
-                    Estatus = c.Estatus.ToString()
+                    Estatus = TraducirEstatus(c.Estatus)
                 });
             }
             dgvAgendaTecnico.DataSource = vistaCitas;
+            AplicarEncabezadosTabla(dgvAgendaTecnico, EsIngles()
+                ? new List<string> { "Folio", "Start", "End", "Client", "Status" }
+                : new List<string> { "Folio", "Inicio", "Fin", "Cliente", "Estatus" });
 
             ResultadoValidacionAgenda res = _validadorAgenda.ValidarIntervalo(inicio, fin, citasDia, _configuracion);
-            lblEstadoAgenda.Text = res.MensajeDetalle;
+            lblEstadoAgenda.Text = FormatearMensajeAgendaLocalizado(res, inicio, fin);
             lblEstadoAgenda.ForeColor = res.EsValido ? Color.FromArgb(22, 163, 74) : Color.FromArgb(185, 28, 28);
         }
 
@@ -618,8 +940,8 @@ namespace SistemaSoporteTI.Presentacion
                 vista.Add(new
                 {
                     SKU = d.CodigoSku,
-                    Tipo = d.TipoItem.ToString(),
-                    Concepto = d.NombreItem,
+                    Tipo = TraducirTipoItem(d.TipoItem),
+                    Concepto = TraducirNombreCatalogo(d.CodigoSku, d.NombreItem),
                     Cantidad = d.Cantidad,
                     PrecioUnit = $"${d.PrecioUnitario:N2}",
                     Subtotal = $"${d.SubtotalLinea:N2}"
@@ -634,18 +956,31 @@ namespace SistemaSoporteTI.Presentacion
             NivelMembresiaCliente membresia = (cmbClienteOrden.SelectedItem is Cliente cli)
                 ? cli.NivelMembresia
                 : NivelMembresiaCliente.General;
-            TipoServicioOrden modalidad = (cmbTipoServicioOrden.SelectedItem is TipoServicioOrden ts)
-                ? ts
-                : TipoServicioOrden.Estandar;
+            TipoServicioOrden modalidad = ObtenerModalidadSeleccionada();
             DateTime inicio = dtpFechaAgenda.Value.Date.Add(dtpHoraInicio.Value.TimeOfDay);
 
             ServicioSoporteBase motor = FabricaServicioSoporte.Crear(modalidad);
             DesgloseCostoOrden desglose = motor.CalcularCosto(_partidasEnCaptura, membresia, inicio, _configuracion);
 
-            bool en = string.Equals(_gestorIdioma.EtiquetasActuales.Idioma, "English", StringComparison.OrdinalIgnoreCase);
+            bool en = EsIngles();
+            string modTxt = TraducirModalidad(modalidad);
+            string memTxt = TraducirMembresia(membresia);
+            string reglaTxt = desglose.DescripcionRegla;
+            if (en)
+            {
+                reglaTxt = reglaTxt
+                    .Replace("Tarifa Estándar", "Standard Tier")
+                    .Replace("Membresía", "Membership")
+                    .Replace("Póliza de Garantía", "Warranty Policy")
+                    .Replace("M.O. cubierta", "Labor covered")
+                    .Replace("Apoyo 20% refacciones", "20% spare parts support")
+                    .Replace("Horario Crítico Cierre", "Near-Closing Critical Hour")
+                    .Replace("Desc. volumen insumos", "Parts volume discount");
+            }
+
             var sb = new StringBuilder();
-            sb.AppendLine(en ? $"Active Tier      : {modalidad}" : $"Modalidad Activa : {modalidad}");
-            sb.AppendLine(en ? $"Client Tier      : {membresia}" : $"Membresía Cliente: {membresia}");
+            sb.AppendLine(en ? $"Active Tier      : {modTxt}" : $"Modalidad Activa : {modTxt}");
+            sb.AppendLine(en ? $"Client Tier      : {memTxt}" : $"Membresía Cliente: {memTxt}");
             sb.AppendLine($"------------------------------------------");
             sb.AppendLine(en ? $"Labor            : ${desglose.SubtotalManoObra:N2}" : $"Mano de Obra     : ${desglose.SubtotalManoObra:N2}");
             sb.AppendLine(en ? $"Spare Parts      : ${desglose.SubtotalInsumos:N2}" : $"Insumos/Refacc.  : ${desglose.SubtotalInsumos:N2}");
@@ -656,7 +991,7 @@ namespace SistemaSoporteTI.Presentacion
             sb.AppendLine(en ? $"Tax ({_configuracion.TasaImpuestoPorcentaje:N1}%)      : ${desglose.MontoImpuesto:N2}" : $"Impuesto ({_configuracion.TasaImpuestoPorcentaje:N1}%) : ${desglose.MontoImpuesto:N2}");
             sb.AppendLine(en ? $"NET TOTAL        : ${desglose.TotalFinal:N2} {_configuracion.Moneda}" : $"TOTAL NETO       : ${desglose.TotalFinal:N2} {_configuracion.Moneda}");
             sb.AppendLine($"------------------------------------------");
-            sb.AppendLine(desglose.DescripcionRegla);
+            sb.AppendLine(reglaTxt);
 
             rtbResumenFinanciero.Text = sb.ToString();
             return desglose;
@@ -665,16 +1000,20 @@ namespace SistemaSoporteTI.Presentacion
         private void BtnAgendarOrden_Click(object? sender, EventArgs e)
         {
             EtiquetasIdioma et = _gestorIdioma.EtiquetasActuales;
+            string tituloVal = EsIngles() ? "Validation" : "Validación";
+            string tituloAgenda = EsIngles() ? "Schedule" : "Agenda";
+            string tituloOrden = EsIngles() ? "Service Order" : "Orden";
+
             if (cmbClienteOrden.SelectedItem is not Cliente cli ||
                 cmbEquipoOrden.SelectedItem is not EquipoComputo eq ||
                 cmbTecnicoOrden.SelectedItem is not TecnicoEspecialista tec)
             {
-                MessageBox.Show(et.MsgValidacionCampos, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(et.MsgValidacionCampos, tituloVal, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (_partidasEnCaptura.Count == 0)
             {
-                MessageBox.Show(et.MsgSinPartidas, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(et.MsgSinPartidas, tituloVal, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -685,7 +1024,8 @@ namespace SistemaSoporteTI.Presentacion
 
             if (!validacion.EsValido)
             {
-                MessageBox.Show(string.Format(et.MsgTraslapeDetectado, validacion.MensajeDetalle), "Agenda", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                string msgDet = FormatearMensajeAgendaLocalizado(validacion, inicio, fin);
+                MessageBox.Show(string.Format(et.MsgTraslapeDetectado, msgDet), tituloAgenda, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -696,10 +1036,12 @@ namespace SistemaSoporteTI.Presentacion
                 IdCliente = cli.IdCliente,
                 IdEquipo = eq.IdEquipo,
                 IdTecnico = tec.IdTecnico,
-                TipoServicio = (TipoServicioOrden)cmbTipoServicioOrden.SelectedItem!,
+                TipoServicio = ObtenerModalidadSeleccionada(),
                 FechaHoraInicio = inicio,
                 FechaHoraFin = fin,
-                Diagnostico = string.IsNullOrWhiteSpace(txtDiagnostico.Text) ? "Revisión general solicitada en recepción." : txtDiagnostico.Text.Trim(),
+                Diagnostico = string.IsNullOrWhiteSpace(txtDiagnostico.Text)
+                    ? (EsIngles() ? "General inspection requested at front desk." : "Revisión general solicitada en recepción.")
+                    : txtDiagnostico.Text.Trim(),
                 Estatus = EstatusOrden.Pendiente,
                 SubtotalManoObra = desglose.SubtotalManoObra,
                 SubtotalInsumos = desglose.SubtotalInsumos,
@@ -717,7 +1059,7 @@ namespace SistemaSoporteTI.Presentacion
                 txtDiagnostico.Clear();
                 RefrescarGridPartidas();
                 RecargarTodosLosDatos();
-                MessageBox.Show(string.Format(et.MsgOrdenCreada, nuevaOrden.Folio, nuevaOrden.Total, _configuracion.Moneda), "Orden", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(string.Format(et.MsgOrdenCreada, nuevaOrden.Folio, nuevaOrden.Total, _configuracion.Moneda), tituloOrden, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
@@ -728,9 +1070,10 @@ namespace SistemaSoporteTI.Presentacion
         private void BtnReprogramarOrden_Click(object? sender, EventArgs e)
         {
             EtiquetasIdioma et = _gestorIdioma.EtiquetasActuales;
+            string tituloAgenda = EsIngles() ? "Schedule" : "Agenda";
             if (dgvTableroOrdenes.CurrentRow == null || dgvTableroOrdenes.CurrentRow.Index >= _ordenesTablero.Count)
             {
-                MessageBox.Show(et.MsgSeleccioneOrden, "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(et.MsgSeleccioneOrden, EsIngles() ? "Notice" : "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (cmbTecnicoOrden.SelectedItem is not TecnicoEspecialista tec) return;
@@ -744,19 +1087,21 @@ namespace SistemaSoporteTI.Presentacion
 
             if (!validacion.EsValido)
             {
-                MessageBox.Show(string.Format(et.MsgTraslapeDetectado, validacion.MensajeDetalle), "Agenda", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                string msgDet = FormatearMensajeAgendaLocalizado(validacion, inicio, fin);
+                MessageBox.Show(string.Format(et.MsgTraslapeDetectado, msgDet), tituloAgenda, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             _repoOrdenes.ReprogramarOrden(ord.IdOrden, tec.IdTecnico, inicio, fin);
             RecargarTodosLosDatos();
-            MessageBox.Show($"{ord.Folio} -> {inicio:dd/MM/yyyy HH:mm} - {fin:HH:mm}", "Agenda", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show($"{ord.Folio} -> {inicio:dd/MM/yyyy HH:mm} - {fin:HH:mm}", tituloAgenda, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void CargarClientes()
         {
             _clientesActuales = _repoClientes.BuscarClientes(txtBuscarCliente.Text);
             var vista = new List<object>(_clientesActuales.Count);
+            bool en = EsIngles();
             foreach (Cliente c in _clientesActuales)
             {
                 vista.Add(new
@@ -766,8 +1111,8 @@ namespace SistemaSoporteTI.Presentacion
                     RFC = c.Rfc,
                     Telefono = c.Telefono,
                     Correo = c.Correo,
-                    Membresia = c.NivelMembresia.ToString(),
-                    Activo = c.Activo ? "Sí" : "No"
+                    Membresia = TraducirMembresia(c.NivelMembresia),
+                    Activo = c.Activo ? (en ? "Yes" : "Sí") : "No"
                 });
             }
             dgvClientes.DataSource = vista;
@@ -784,7 +1129,9 @@ namespace SistemaSoporteTI.Presentacion
             txtRfcCliente.Text = c.Rfc;
             txtTelefonoCliente.Text = c.Telefono;
             txtCorreoCliente.Text = c.Correo;
-            cmbMembresiaCliente.SelectedItem = c.NivelMembresia;
+            _actualizandoCombosTraducidos = true;
+            cmbMembresiaCliente.SelectedIndex = (int)c.NivelMembresia;
+            _actualizandoCombosTraducidos = false;
             chkClienteActivo.Checked = c.Activo;
 
             CargarEquiposCliente(c.IdCliente);
@@ -794,17 +1141,18 @@ namespace SistemaSoporteTI.Presentacion
         {
             _equiposClienteActual = _repoClientes.ObtenerEquiposPorCliente(idCliente);
             var vista = new List<object>(_equiposClienteActual.Count);
+            bool en = EsIngles();
             foreach (EquipoComputo eq in _equiposClienteActual)
             {
                 vista.Add(new
                 {
                     ID = eq.IdEquipo,
-                    Tipo = eq.TipoEquipo,
+                    Tipo = TraducirTipoEquipoTexto(eq.TipoEquipo),
                     Marca = eq.Marca,
                     Modelo = eq.Modelo,
                     Serie = eq.NumeroSerie,
                     Especificaciones = eq.Especificaciones,
-                    Activo = eq.Activo ? "Sí" : "No"
+                    Activo = eq.Activo ? (en ? "Yes" : "Sí") : "No"
                 });
             }
             dgvEquipos.DataSource = vista;
@@ -817,7 +1165,8 @@ namespace SistemaSoporteTI.Presentacion
                 return;
 
             EquipoComputo eq = _equiposClienteActual[dgvEquipos.CurrentRow.Index];
-            cmbTipoEquipo.SelectedItem = eq.TipoEquipo;
+            int idxEq = Array.IndexOf(_tiposEquipoCanonicos, eq.TipoEquipo);
+            cmbTipoEquipo.SelectedIndex = idxEq >= 0 ? idxEq : 0;
             txtMarcaEquipo.Text = eq.Marca;
             txtModeloEquipo.Text = eq.Modelo;
             txtSerieEquipo.Text = eq.NumeroSerie;
@@ -835,20 +1184,21 @@ namespace SistemaSoporteTI.Presentacion
         private bool ValidarFormularioCliente()
         {
             errValidacion.Clear();
+            bool en = EsIngles();
             bool valido = true;
             if (string.IsNullOrWhiteSpace(txtNombreCliente.Text))
             {
-                errValidacion.SetError(txtNombreCliente, "Requerido");
+                errValidacion.SetError(txtNombreCliente, en ? "Required" : "Requerido");
                 valido = false;
             }
             if (string.IsNullOrWhiteSpace(txtRfcCliente.Text) || txtRfcCliente.Text.Trim().Length < 12)
             {
-                errValidacion.SetError(txtRfcCliente, "RFC inválido (12-13 caracteres)");
+                errValidacion.SetError(txtRfcCliente, en ? "Invalid Tax ID (12-13 chars)" : "RFC inválido (12-13 caracteres)");
                 valido = false;
             }
             if (string.IsNullOrWhiteSpace(txtCorreoCliente.Text) || !txtCorreoCliente.Text.Contains("@"))
             {
-                errValidacion.SetError(txtCorreoCliente, "Correo inválido");
+                errValidacion.SetError(txtCorreoCliente, en ? "Invalid email" : "Correo inválido");
                 valido = false;
             }
             return valido;
@@ -858,7 +1208,7 @@ namespace SistemaSoporteTI.Presentacion
         {
             if (!ValidarFormularioCliente())
             {
-                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgValidacionCampos, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgValidacionCampos, EsIngles() ? "Validation" : "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             try
@@ -869,7 +1219,7 @@ namespace SistemaSoporteTI.Presentacion
                     Rfc = txtRfcCliente.Text.Trim(),
                     Telefono = txtTelefonoCliente.Text.Trim(),
                     Correo = txtCorreoCliente.Text.Trim(),
-                    NivelMembresia = (NivelMembresiaCliente)(cmbMembresiaCliente.SelectedItem ?? NivelMembresiaCliente.General),
+                    NivelMembresia = ObtenerMembresiaSeleccionada(),
                     Activo = chkClienteActivo.Checked
                 };
                 _repoClientes.InsertarCliente(cli);
@@ -894,7 +1244,7 @@ namespace SistemaSoporteTI.Presentacion
                 sel.Rfc = txtRfcCliente.Text.Trim();
                 sel.Telefono = txtTelefonoCliente.Text.Trim();
                 sel.Correo = txtCorreoCliente.Text.Trim();
-                sel.NivelMembresia = (NivelMembresiaCliente)(cmbMembresiaCliente.SelectedItem ?? NivelMembresiaCliente.General);
+                sel.NivelMembresia = ObtenerMembresiaSeleccionada();
                 sel.Activo = chkClienteActivo.Checked;
                 _repoClientes.ActualizarCliente(sel);
                 RecargarTodosLosDatos();
@@ -909,7 +1259,7 @@ namespace SistemaSoporteTI.Presentacion
         private void BtnEliminarCliente_Click(object? sender, EventArgs e)
         {
             if (dgvClientes.CurrentRow == null || dgvClientes.CurrentRow.Index >= _clientesActuales.Count) return;
-            if (MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgConfirmarEliminacion, "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgConfirmarEliminacion, EsIngles() ? "Confirm" : "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
                 Cliente sel = _clientesActuales[dgvClientes.CurrentRow.Index];
                 _repoClientes.DarDeBajaCliente(sel.IdCliente);
@@ -933,7 +1283,7 @@ namespace SistemaSoporteTI.Presentacion
             if (dgvClientes.CurrentRow == null || dgvClientes.CurrentRow.Index >= _clientesActuales.Count) return;
             if (string.IsNullOrWhiteSpace(txtMarcaEquipo.Text) || string.IsNullOrWhiteSpace(txtSerieEquipo.Text))
             {
-                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgValidacionCampos, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgValidacionCampos, EsIngles() ? "Validation" : "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             try
@@ -942,7 +1292,7 @@ namespace SistemaSoporteTI.Presentacion
                 var eq = new EquipoComputo
                 {
                     IdCliente = cli.IdCliente,
-                    TipoEquipo = cmbTipoEquipo.SelectedItem?.ToString() ?? "Laptop",
+                    TipoEquipo = ObtenerTipoEquipoCanonicoSeleccionado(),
                     Marca = txtMarcaEquipo.Text.Trim(),
                     Modelo = txtModeloEquipo.Text.Trim(),
                     NumeroSerie = txtSerieEquipo.Text.Trim(),
@@ -966,7 +1316,7 @@ namespace SistemaSoporteTI.Presentacion
             try
             {
                 EquipoComputo eq = _equiposClienteActual[dgvEquipos.CurrentRow.Index];
-                eq.TipoEquipo = cmbTipoEquipo.SelectedItem?.ToString() ?? "Laptop";
+                eq.TipoEquipo = ObtenerTipoEquipoCanonicoSeleccionado();
                 eq.Marca = txtMarcaEquipo.Text.Trim();
                 eq.Modelo = txtModeloEquipo.Text.Trim();
                 eq.NumeroSerie = txtSerieEquipo.Text.Trim();
@@ -985,7 +1335,7 @@ namespace SistemaSoporteTI.Presentacion
         private void BtnEliminarEquipo_Click(object? sender, EventArgs e)
         {
             if (dgvEquipos.CurrentRow == null || dgvEquipos.CurrentRow.Index >= _equiposClienteActual.Count) return;
-            if (MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgConfirmarEliminacion, "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgConfirmarEliminacion, EsIngles() ? "Confirm" : "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
                 EquipoComputo eq = _equiposClienteActual[dgvEquipos.CurrentRow.Index];
                 _repoClientes.DarDeBajaEquipo(eq.IdEquipo);
@@ -1003,8 +1353,8 @@ namespace SistemaSoporteTI.Presentacion
                 vista.Add(new
                 {
                     SKU = item.CodigoSku,
-                    Tipo = item.Tipo.ToString(),
-                    Nombre = item.Nombre,
+                    Tipo = TraducirTipoItem(item.Tipo),
+                    Nombre = TraducirNombreCatalogo(item.CodigoSku, item.Nombre),
                     Precio = $"${item.PrecioUnitario:N2}",
                     Stock = item.Stock,
                     StockMin = item.StockMinimo
@@ -1022,7 +1372,7 @@ namespace SistemaSoporteTI.Presentacion
 
         private void BtnSeleccionarCsv_Click(object? sender, EventArgs e)
         {
-            using var ofd = new OpenFileDialog { Filter = "Archivos CSV (*.csv)|*.csv|Todos (*.*)|*.*" };
+            using var ofd = new OpenFileDialog { Filter = EsIngles() ? "CSV Files (*.csv)|*.csv|All (*.*)|*.*" : "Archivos CSV (*.csv)|*.csv|Todos (*.*)|*.*" };
             if (ofd.ShowDialog() == DialogResult.OK)
             {
                 EjecutarAuditoriaCsv(ofd.FileName, mostrarDialogo: true);
@@ -1031,38 +1381,10 @@ namespace SistemaSoporteTI.Presentacion
 
         private void EjecutarAuditoriaCsv(string rutaCsv, bool mostrarDialogo)
         {
+            _rutaUltimoCsvAuditado = rutaCsv;
             Dictionary<string, decimal> mapaBd = _repoCatalogo.ObtenerMapaPreciosPorSku();
             _auditoriaCsvActual = _servicioCsv.AuditarYSanitizarCsv(rutaCsv, mapaBd);
-
-            var vista = new List<object>(_auditoriaCsvActual.ItemsValidos.Count);
-            foreach (ItemCsvReconciliado item in _auditoriaCsvActual.ItemsValidos)
-            {
-                vista.Add(new
-                {
-                    SKU = item.CodigoSku,
-                    Tipo = item.Tipo,
-                    Nombre = item.Nombre,
-                    PrecioCsv = $"${item.PrecioNuevo:N2}",
-                    PrecioBd = item.PrecioAnteriorBd.HasValue ? $"${item.PrecioAnteriorBd.Value:N2}" : "(Nuevo)",
-                    Stock = item.Stock,
-                    Accion = item.Accion.ToString(),
-                    Duplicado = item.FusionadoPorDuplicadoCsv ? "Sí (Fusionado)" : "No"
-                });
-            }
-            dgvPreviewCsv.DataSource = vista;
-            AplicarEncabezadosTabla(dgvPreviewCsv, _gestorIdioma.EtiquetasActuales.ColumnasPreviewCsv);
-
-            var sbLog = new StringBuilder();
-            sbLog.AppendLine($"Archivo: {Path.GetFileName(rutaCsv)}");
-            sbLog.AppendLine($"Válidos: {_auditoriaCsvActual.ItemsValidos.Count} | Duplicados fusionados: {_auditoriaCsvActual.DuplicadosEnCsvDetectados}");
-            sbLog.AppendLine($"Errores encontrados: {_auditoriaCsvActual.ErroresBitacora.Count}");
-            sbLog.AppendLine("------------------------------------------");
-            foreach (ErrorLineaCsv err in _auditoriaCsvActual.ErroresBitacora)
-            {
-                sbLog.AppendLine($"[Línea {err.NumeroLinea}] {err.MotivoError}");
-                sbLog.AppendLine($"   Crudo: {err.ContenidoOriginal}");
-            }
-            rtbBitacoraCsv.Text = sbLog.ToString();
+            RenderizarPreviewCsv();
 
             if (mostrarDialogo)
             {
@@ -1070,8 +1392,48 @@ namespace SistemaSoporteTI.Presentacion
                     _gestorIdioma.EtiquetasActuales.MsgCsvAuditado,
                     _auditoriaCsvActual.ItemsValidos.Count,
                     _auditoriaCsvActual.ErroresBitacora.Count,
-                    _auditoriaCsvActual.DuplicadosEnCsvDetectados), "Auditoría CSV", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    _auditoriaCsvActual.DuplicadosEnCsvDetectados), EsIngles() ? "CSV Audit" : "Auditoría CSV", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+        }
+
+        private void RenderizarPreviewCsv()
+        {
+            if (_auditoriaCsvActual == null) return;
+            bool en = EsIngles();
+            var vista = new List<object>(_auditoriaCsvActual.ItemsValidos.Count);
+            foreach (ItemCsvReconciliado item in _auditoriaCsvActual.ItemsValidos)
+            {
+                vista.Add(new
+                {
+                    SKU = item.CodigoSku,
+                    Tipo = TraducirTipoItemTexto(item.Tipo),
+                    Nombre = TraducirNombreCatalogo(item.CodigoSku, item.Nombre),
+                    PrecioCsv = $"${item.PrecioNuevo:N2}",
+                    PrecioBd = item.PrecioAnteriorBd.HasValue ? $"${item.PrecioAnteriorBd.Value:N2}" : (en ? "(New)" : "(Nuevo)"),
+                    Stock = item.Stock,
+                    Accion = TraducirAccionCsv(item.Accion),
+                    Duplicado = item.FusionadoPorDuplicadoCsv ? (en ? "Yes (Merged)" : "Sí (Fusionado)") : "No"
+                });
+            }
+            dgvPreviewCsv.DataSource = vista;
+            AplicarEncabezadosTabla(dgvPreviewCsv, _gestorIdioma.EtiquetasActuales.ColumnasPreviewCsv);
+
+            var sbLog = new StringBuilder();
+            sbLog.AppendLine(en ? $"File: {Path.GetFileName(_rutaUltimoCsvAuditado)}" : $"Archivo: {Path.GetFileName(_rutaUltimoCsvAuditado)}");
+            sbLog.AppendLine(en
+                ? $"Valid items: {_auditoriaCsvActual.ItemsValidos.Count} | Merged duplicates: {_auditoriaCsvActual.DuplicadosEnCsvDetectados}"
+                : $"Válidos: {_auditoriaCsvActual.ItemsValidos.Count} | Duplicados fusionados: {_auditoriaCsvActual.DuplicadosEnCsvDetectados}");
+            sbLog.AppendLine(en
+                ? $"Errors found: {_auditoriaCsvActual.ErroresBitacora.Count}"
+                : $"Errores encontrados: {_auditoriaCsvActual.ErroresBitacora.Count}");
+            sbLog.AppendLine("------------------------------------------");
+            foreach (ErrorLineaCsv err in _auditoriaCsvActual.ErroresBitacora)
+            {
+                string motivoLocalizado = TraducirMotivoErrorCsv(err.MotivoError);
+                sbLog.AppendLine(en ? $"[Line {err.NumeroLinea}] {motivoLocalizado}" : $"[Línea {err.NumeroLinea}] {motivoLocalizado}");
+                sbLog.AppendLine(en ? $"   Raw: {err.ContenidoOriginal}" : $"   Crudo: {err.ContenidoOriginal}");
+            }
+            rtbBitacoraCsv.Text = sbLog.ToString();
         }
 
         private void DgvPreviewCsv_RowPrePaint(object? sender, DataGridViewRowPrePaintEventArgs e)

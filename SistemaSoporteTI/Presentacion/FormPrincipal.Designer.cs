@@ -374,13 +374,13 @@ namespace SistemaSoporteTI.Presentacion
             };
 
             lblClienteOrden = new Label { Text = "Cliente:", Location = new Point(14, 28), AutoSize = true, Font = new Font("Segoe UI", 9f) };
-            cmbClienteOrden = new ComboBox { Location = new Point(165, 25), Width = 240, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9f) };
+            cmbClienteOrden = new ComboBox { Location = new Point(165, 25), Width = 240, DropDownWidth = 380, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9f) };
 
             lblEquipoOrden = new Label { Text = "Equipo:", Location = new Point(14, 58), AutoSize = true, Font = new Font("Segoe UI", 9f) };
-            cmbEquipoOrden = new ComboBox { Location = new Point(165, 55), Width = 240, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9f) };
+            cmbEquipoOrden = new ComboBox { Location = new Point(165, 55), Width = 240, DropDownWidth = 380, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9f) };
 
             lblTecnicoOrden = new Label { Text = "Técnico:", Location = new Point(14, 88), AutoSize = true, Font = new Font("Segoe UI", 9f) };
-            cmbTecnicoOrden = new ComboBox { Location = new Point(165, 85), Width = 240, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9f) };
+            cmbTecnicoOrden = new ComboBox { Location = new Point(165, 85), Width = 240, DropDownWidth = 380, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9f) };
 
             lblTipoServicioOrden = new Label { Text = "Modalidad:", Location = new Point(14, 118), AutoSize = true, Font = new Font("Segoe UI", 9f) };
             cmbTipoServicioOrden = new ComboBox { Location = new Point(165, 115), Width = 240, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9f) };
@@ -398,7 +398,7 @@ namespace SistemaSoporteTI.Presentacion
             txtDiagnostico = new TextBox { Location = new Point(165, 146), Width = 530, Font = new Font("Segoe UI", 9f) };
 
             lblPartidaItem = new Label { Text = "Servicio / Refacción:", Location = new Point(14, 184), AutoSize = true, Font = new Font("Segoe UI", 9f) };
-            cmbPartidaItem = new ComboBox { Location = new Point(165, 180), Width = 285, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9f) };
+            cmbPartidaItem = new ComboBox { Location = new Point(165, 180), Width = 285, DropDownWidth = 380, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font("Segoe UI", 9f) };
 
             lblCantidadPartida = new Label { Text = "Cant.:", Location = new Point(458, 184), AutoSize = true, Font = new Font("Segoe UI", 9f) };
             numCantidadPartida = new NumericUpDown { Location = new Point(502, 181), Width = 55, Minimum = 1, Maximum = 50, Value = 1, Font = new Font("Segoe UI", 9f) };
