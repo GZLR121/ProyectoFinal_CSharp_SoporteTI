@@ -241,6 +241,22 @@ namespace SistemaSoporteTI.Presentacion
             };
         }
 
+        private string TraducirDiagnosticoMuestra(string diagnostico)
+        {
+            if (!EsIngles()) return diagnostico;
+            return diagnostico switch
+            {
+                "Falla en arreglo RAID y reemplazo preventivo de SSD en PowerEdge T150." => "RAID array failure and preventive SSD replacement on PowerEdge T150.",
+                "Sobrecalentamiento severo en MacBook Pro M3; mantenimiento y pasta térmica." => "Severe overheating on MacBook Pro M3; preventive maintenance and thermal paste.",
+                "Ampliación de 32GB RAM DDR5 e instalación de unidad NVMe secundaria." => "32GB DDR5 RAM upgrade and secondary NVMe drive installation.",
+                "Revisión por garantía de sistema operativo y actualización de drivers táctiles." => "Warranty inspection of operating system and touch driver update.",
+                "Equipo no daba video; reemplazo de fuente de poder 650W y pruebas de estabilidad." => "No video output; 650W power supply replacement and stability testing.",
+                "Cambio urgente de pantalla 15.6 FHD y SSD NVMe 500GB antes de cierre." => "Urgent 15.6 FHD screen and 500GB NVMe SSD replacement before closing.",
+                "Cancelada por cliente previo al ingreso a laboratorio." => "Cancelled by client prior to lab check-in.",
+                _ => diagnostico
+            };
+        }
+
         private string TraducirMotivoErrorCsv(string motivo)
         {
             if (!EsIngles()) return motivo;
@@ -733,18 +749,13 @@ namespace SistemaSoporteTI.Presentacion
 
             if (ord.Estatus == EstatusOrden.Cancelada)
             {
-                fila.DefaultCellStyle.BackColor = Color.FromArgb(241, 245, 249);
-                fila.DefaultCellStyle.ForeColor = Color.FromArgb(100, 116, 139);
+                fila.DefaultCellStyle.BackColor = Color.FromArgb(254, 226, 226);
+                fila.DefaultCellStyle.ForeColor = Color.FromArgb(153, 27, 27);
             }
             else if (ord.Estatus == EstatusOrden.Finalizada)
             {
                 fila.DefaultCellStyle.BackColor = Color.FromArgb(240, 253, 244);
                 fila.DefaultCellStyle.ForeColor = Color.FromArgb(22, 101, 52);
-            }
-            else if (ord.TipoServicio == TipoServicioOrden.UrgenteExpress)
-            {
-                fila.DefaultCellStyle.BackColor = Color.FromArgb(254, 226, 226);
-                fila.DefaultCellStyle.ForeColor = Color.FromArgb(153, 27, 27);
             }
             else if (ord.Estatus == EstatusOrden.EnProceso)
             {
@@ -783,7 +794,7 @@ namespace SistemaSoporteTI.Presentacion
             sb.AppendLine(en ? $"Schedule   : {ord.FechaHoraInicio:dd/MM/yyyy HH:mm} - {ord.FechaHoraFin:HH:mm}" : $"Horario    : {ord.FechaHoraInicio:dd/MM/yyyy HH:mm} - {ord.FechaHoraFin:HH:mm}");
             sb.AppendLine($"----------------------------------------");
             sb.AppendLine(en ? $"INITIAL DIAGNOSIS:" : $"DIAGNÓSTICO:");
-            sb.AppendLine(ord.Diagnostico);
+            sb.AppendLine(TraducirDiagnosticoMuestra(ord.Diagnostico));
             sb.AppendLine($"----------------------------------------");
             sb.AppendLine(en ? $"APPLIED LINES ({detalles.Count}):" : $"PARTIDAS APLICADAS ({detalles.Count}):");
             foreach (DetalleOrden d in detalles)
@@ -811,6 +822,12 @@ namespace SistemaSoporteTI.Presentacion
                 return;
             }
             OrdenServicio ord = _ordenesTablero[dgvTableroOrdenes.CurrentRow.Index];
+            if (ord.Estatus == EstatusOrden.Cancelada || ord.Estatus == EstatusOrden.Finalizada)
+            {
+                MessageBox.Show(EsIngles() ? "Completed or cancelled orders cannot change status." : "Las órdenes finalizadas o canceladas no pueden cambiar de estatus.", EsIngles() ? "Notice" : "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (ord.Estatus == nuevo) return;
             _repoOrdenes.CambiarEstatusTransaccional(ord.IdOrden, nuevo);
             RecargarTodosLosDatos();
         }
@@ -822,10 +839,15 @@ namespace SistemaSoporteTI.Presentacion
                 MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgSeleccioneOrden, EsIngles() ? "Notice" : "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+            OrdenServicio ord = _ordenesTablero[dgvTableroOrdenes.CurrentRow.Index];
+            if (ord.Estatus == EstatusOrden.Cancelada || ord.Estatus == EstatusOrden.Finalizada)
+            {
+                MessageBox.Show(EsIngles() ? "Completed or already cancelled orders cannot be cancelled." : "No es posible cancelar una orden que ya está finalizada o cancelada.", EsIngles() ? "Notice" : "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             DialogResult confirm = MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgConfirmarCancelacion, EsIngles() ? "Confirm" : "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (confirm == DialogResult.Yes)
             {
-                OrdenServicio ord = _ordenesTablero[dgvTableroOrdenes.CurrentRow.Index];
                 _repoOrdenes.CambiarEstatusTransaccional(ord.IdOrden, EstatusOrden.Cancelada);
                 RecargarTodosLosDatos();
             }
