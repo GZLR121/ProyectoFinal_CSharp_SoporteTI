@@ -174,7 +174,7 @@ namespace SistemaSoporteTI.Presentacion
             SuspendLayout();
             Text = "TechCore TI";
             Size = new Size(1260, 760);
-            MinimumSize = new Size(1180, 700);
+            MinimumSize = new Size(960, 640);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(241, 245, 249);
             Font = new Font("Segoe UI", 9.2f);
@@ -226,7 +226,7 @@ namespace SistemaSoporteTI.Presentacion
             var pnlIdiomaBar = new Panel
             {
                 Dock = DockStyle.Right,
-                Width = 315,
+                Width = 335,
                 BackColor = Color.FromArgb(15, 23, 42)
             };
 
@@ -241,7 +241,7 @@ namespace SistemaSoporteTI.Presentacion
 
             cmbIdioma = new ComboBox
             {
-                Location = new Point(142, 17),
+                Location = new Point(165, 17),
                 Width = 155,
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
@@ -257,11 +257,11 @@ namespace SistemaSoporteTI.Presentacion
                 Padding = new Point(14, 6)
             };
 
-            tabTablero = new TabPage("1. Tablero de Auditoría") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8) };
-            tabOrdenes = new TabPage("2. Órdenes y Agenda Técnica") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8) };
-            tabClientes = new TabPage("3. Clientes y Equipos (SQL)") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8) };
-            tabCatalogo = new TabPage("4. Catálogo e Importador CSV") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8) };
-            tabConfiguracion = new TabPage("5. Configuración (JSON)") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8) };
+            tabTablero = new TabPage("1. Tablero de Auditoría") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8), AutoScroll = true };
+            tabOrdenes = new TabPage("2. Órdenes y Agenda Técnica") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8), AutoScroll = true };
+            tabClientes = new TabPage("3. Clientes y Equipos (SQL)") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8), AutoScroll = true };
+            tabCatalogo = new TabPage("4. Catálogo e Importador CSV") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8), AutoScroll = true };
+            tabConfiguracion = new TabPage("5. Configuración (JSON)") { BackColor = Color.FromArgb(241, 245, 249), Padding = new Padding(8), AutoScroll = true };
 
             ConstruirTabTablero();
             ConstruirTabOrdenes();
@@ -306,7 +306,9 @@ namespace SistemaSoporteTI.Presentacion
                 RowHeadersVisible = false,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None,
+                ScrollBars = ScrollBars.Both,
+                AllowUserToResizeColumns = true,
                 BackgroundColor = Color.White,
                 BorderStyle = BorderStyle.FixedSingle,
                 Font = new Font("Segoe UI", 8.8f)
@@ -427,8 +429,8 @@ namespace SistemaSoporteTI.Presentacion
                 Size = new Size(482, 275),
                 Font = new Font("Segoe UI", 9.2f, FontStyle.Bold)
             };
-            dgvAgendaTecnico = CrearGridBase(new Point(12, 24), new Size(458, 198));
-            lblEstadoAgenda = new Label { Text = "Seleccione horario para validar no-solapamiento.", Location = new Point(12, 230), Size = new Size(458, 36), Font = new Font("Segoe UI", 8.8f, FontStyle.Bold), ForeColor = Color.FromArgb(22, 163, 74) };
+            dgvAgendaTecnico = CrearGridBase(new Point(12, 24), new Size(458, 184));
+            lblEstadoAgenda = new Label { Text = "Seleccione horario para validar no-solapamiento.", Location = new Point(12, 214), Size = new Size(458, 54), Font = new Font("Segoe UI", 8.8f, FontStyle.Bold), ForeColor = Color.FromArgb(22, 163, 74) };
             grpAgendaTecnico.Controls.AddRange(new Control[] { dgvAgendaTecnico, lblEstadoAgenda });
 
             grpResumenFinanciero = new GroupBox
@@ -469,10 +471,10 @@ namespace SistemaSoporteTI.Presentacion
             txtNombreCliente = new TextBox { Location = new Point(865, 24), Width = 325, Font = new Font("Segoe UI", 9f) };
 
             lblRfcCliente = new Label { Text = "RFC:", Location = new Point(705, 60), AutoSize = true, Font = new Font("Segoe UI", 9f) };
-            txtRfcCliente = new TextBox { Location = new Point(865, 56), Width = 165, Font = new Font("Segoe UI", 9f) };
+            txtRfcCliente = new TextBox { Location = new Point(865, 56), Width = 165, MaxLength = 13, Font = new Font("Segoe UI", 9f) };
 
             lblTelefonoCliente = new Label { Text = "Teléfono:", Location = new Point(705, 92), AutoSize = true, Font = new Font("Segoe UI", 9f) };
-            txtTelefonoCliente = new TextBox { Location = new Point(865, 88), Width = 165, Font = new Font("Segoe UI", 9f) };
+            txtTelefonoCliente = new TextBox { Location = new Point(865, 88), Width = 165, MaxLength = 25, Font = new Font("Segoe UI", 9f) };
 
             lblCorreoCliente = new Label { Text = "Correo:", Location = new Point(705, 124), AutoSize = true, Font = new Font("Segoe UI", 9f) };
             txtCorreoCliente = new TextBox { Location = new Point(865, 120), Width = 325, Font = new Font("Segoe UI", 9f) };

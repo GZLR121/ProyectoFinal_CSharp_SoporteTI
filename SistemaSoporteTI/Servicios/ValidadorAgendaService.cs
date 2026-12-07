@@ -18,15 +18,27 @@ namespace SistemaSoporteTI.Servicios
         /// <param name="nuevoFin">Fecha y hora de finalización solicitada.</param>
         /// <param name="citasExistentesDia">Citas activas ya agendadas para ese técnico en esa fecha.</param>
         /// <param name="config">Parámetros del negocio con horario de apertura y cierre.</param>
+        /// <param name="fechaReferenciaMinima">Fecha mínima permitida opcional (por ejemplo, la fecha actual) para rechazar fechas pasadas.</param>
         /// <returns>Resultado estructurado indicando validez y sugerencia automática de horario libre.</returns>
         public ResultadoValidacionAgenda ValidarIntervalo(
             DateTime nuevoInicio,
             DateTime nuevoFin,
             IReadOnlyList<OrdenServicio> citasExistentesDia,
-            ConfiguracionNegocio config)
+            ConfiguracionNegocio config,
+            DateTime? fechaReferenciaMinima = null)
         {
             if (citasExistentesDia == null) throw new ArgumentNullException(nameof(citasExistentesDia));
             if (config == null) throw new ArgumentNullException(nameof(config));
+
+            if (fechaReferenciaMinima.HasValue && nuevoInicio.Date < fechaReferenciaMinima.Value.Date)
+            {
+                return new ResultadoValidacionAgenda(
+                    false,
+                    "FECHA_PASADA",
+                    $"No se pueden agendar citas en fechas anteriores a {fechaReferenciaMinima.Value:dd/MM/yyyy}.",
+                    null,
+                    null);
+            }
 
             if (nuevoFin <= nuevoInicio)
             {

@@ -598,12 +598,16 @@ namespace SistemaSoporteTI.Presentacion
             }
         }
 
-        private static void AplicarEncabezadosTabla(DataGridView grid, List<string> nombres)
+        private static void AplicarEncabezadosTabla(DataGridView grid, List<string> nombres, int[]? anchos = null)
         {
             if (grid.Columns.Count == 0 || nombres.Count == 0) return;
             for (int i = 0; i < Math.Min(grid.Columns.Count, nombres.Count); i++)
             {
                 grid.Columns[i].HeaderText = nombres[i];
+                if (anchos != null && i < anchos.Length)
+                {
+                    grid.Columns[i].Width = anchos[i];
+                }
             }
         }
 
@@ -725,15 +729,15 @@ namespace SistemaSoporteTI.Presentacion
                     Equipo = o.EquipoResumen,
                     Tecnico = o.NombreTecnico,
                     Modalidad = TraducirModalidad(o.TipoServicio),
-                    Inicio = o.FechaHoraInicio.ToString("dd/MM HH:mm"),
-                    Fin = o.FechaHoraFin.ToString("dd/MM HH:mm"),
+                    Inicio = o.FechaHoraInicio.ToString("dd/MM/yyyy HH:mm"),
+                    Fin = o.FechaHoraFin.ToString("dd/MM/yyyy HH:mm"),
                     Estatus = TraducirEstatus(o.Estatus),
                     Total = $"${o.Total:N2}"
                 });
             }
 
             dgvTableroOrdenes.DataSource = vista;
-            AplicarEncabezadosTabla(dgvTableroOrdenes, _gestorIdioma.EtiquetasActuales.ColumnasTablero);
+            AplicarEncabezadosTabla(dgvTableroOrdenes, _gestorIdioma.EtiquetasActuales.ColumnasTablero, new[] { 145, 195, 185, 185, 130, 128, 128, 100, 95 });
 
             lblKpiPendientesValor.Text = pend.ToString();
             lblKpiEnProcesoValor.Text = proc.ToString();
@@ -874,6 +878,7 @@ namespace SistemaSoporteTI.Presentacion
             return res.CodigoMotivo switch
             {
                 "OK" => $"Available slot ({inicio:HH:mm} - {fin:HH:mm}).",
+                "FECHA_PASADA" => $"Cannot schedule appointments on dates earlier than {DateTime.Today:dd/MM/yyyy}.",
                 "HORARIO_INVALIDO" => "End time must be strictly after start time.",
                 "FUERA_DE_JORNADA" => $"Requested time slot ({inicio:HH:mm} - {fin:HH:mm}) is outside business hours ({_configuracion.HoraApertura} - {_configuracion.HoraCierre}).",
                 "TRASLAPE" => res.HorarioSugeridoInicio.HasValue
@@ -907,9 +912,10 @@ namespace SistemaSoporteTI.Presentacion
             dgvAgendaTecnico.DataSource = vistaCitas;
             AplicarEncabezadosTabla(dgvAgendaTecnico, EsIngles()
                 ? new List<string> { "Folio", "Start", "End", "Client", "Status" }
-                : new List<string> { "Folio", "Inicio", "Fin", "Cliente", "Estatus" });
+                : new List<string> { "Folio", "Inicio", "Fin", "Cliente", "Estatus" },
+                new[] { 145, 65, 65, 175, 95 });
 
-            ResultadoValidacionAgenda res = _validadorAgenda.ValidarIntervalo(inicio, fin, citasDia, _configuracion);
+            ResultadoValidacionAgenda res = _validadorAgenda.ValidarIntervalo(inicio, fin, citasDia, _configuracion, DateTime.Today);
             lblEstadoAgenda.Text = FormatearMensajeAgendaLocalizado(res, inicio, fin);
             lblEstadoAgenda.ForeColor = res.EsValido ? Color.FromArgb(22, 163, 74) : Color.FromArgb(185, 28, 28);
         }
@@ -970,7 +976,7 @@ namespace SistemaSoporteTI.Presentacion
                 });
             }
             dgvPartidasOrden.DataSource = vista;
-            AplicarEncabezadosTabla(dgvPartidasOrden, _gestorIdioma.EtiquetasActuales.ColumnasPartidas);
+            AplicarEncabezadosTabla(dgvPartidasOrden, _gestorIdioma.EtiquetasActuales.ColumnasPartidas, new[] { 105, 85, 250, 55, 95, 95 });
         }
 
         private DesgloseCostoOrden? RecalcularDesgloseOrdenEnVivo()
@@ -1042,7 +1048,7 @@ namespace SistemaSoporteTI.Presentacion
             DateTime inicio = dtpFechaAgenda.Value.Date.Add(dtpHoraInicio.Value.TimeOfDay);
             DateTime fin = inicio.AddMinutes((int)numDuracionMin.Value);
             List<OrdenServicio> citasDia = _repoOrdenes.ObtenerCitasActivasTecnicoPorFecha(tec.IdTecnico, inicio.Date);
-            ResultadoValidacionAgenda validacion = _validadorAgenda.ValidarIntervalo(inicio, fin, citasDia, _configuracion);
+            ResultadoValidacionAgenda validacion = _validadorAgenda.ValidarIntervalo(inicio, fin, citasDia, _configuracion, DateTime.Today);
 
             if (!validacion.EsValido)
             {
@@ -1105,7 +1111,7 @@ namespace SistemaSoporteTI.Presentacion
             DateTime fin = inicio.AddMinutes((int)numDuracionMin.Value);
 
             List<OrdenServicio> citasDia = _repoOrdenes.ObtenerCitasActivasTecnicoPorFecha(tec.IdTecnico, inicio.Date, ord.IdOrden);
-            ResultadoValidacionAgenda validacion = _validadorAgenda.ValidarIntervalo(inicio, fin, citasDia, _configuracion);
+            ResultadoValidacionAgenda validacion = _validadorAgenda.ValidarIntervalo(inicio, fin, citasDia, _configuracion, DateTime.Today);
 
             if (!validacion.EsValido)
             {
@@ -1138,7 +1144,7 @@ namespace SistemaSoporteTI.Presentacion
                 });
             }
             dgvClientes.DataSource = vista;
-            AplicarEncabezadosTabla(dgvClientes, _gestorIdioma.EtiquetasActuales.ColumnasClientes);
+            AplicarEncabezadosTabla(dgvClientes, _gestorIdioma.EtiquetasActuales.ColumnasClientes, new[] { 45, 200, 125, 115, 185, 115, 60 });
         }
 
         private void DgvClientes_SelectionChanged(object? sender, EventArgs e)
@@ -1178,7 +1184,7 @@ namespace SistemaSoporteTI.Presentacion
                 });
             }
             dgvEquipos.DataSource = vista;
-            AplicarEncabezadosTabla(dgvEquipos, _gestorIdioma.EtiquetasActuales.ColumnasEquipos);
+            AplicarEncabezadosTabla(dgvEquipos, _gestorIdioma.EtiquetasActuales.ColumnasEquipos, new[] { 45, 100, 95, 130, 135, 225, 60 });
         }
 
         private void DgvEquipos_SelectionChanged(object? sender, EventArgs e)
@@ -1213,12 +1219,32 @@ namespace SistemaSoporteTI.Presentacion
                 errValidacion.SetError(txtNombreCliente, en ? "Required" : "Requerido");
                 valido = false;
             }
-            if (string.IsNullOrWhiteSpace(txtRfcCliente.Text) || txtRfcCliente.Text.Trim().Length < 12)
+            string rfc = txtRfcCliente.Text.Trim();
+            if (string.IsNullOrWhiteSpace(rfc) || rfc.Length < 12 || rfc.Length > 13)
             {
                 errValidacion.SetError(txtRfcCliente, en ? "Invalid Tax ID (12-13 chars)" : "RFC inválido (12-13 caracteres)");
                 valido = false;
             }
-            if (string.IsNullOrWhiteSpace(txtCorreoCliente.Text) || !txtCorreoCliente.Text.Contains("@"))
+            string tel = txtTelefonoCliente.Text.Trim();
+            int digitos = 0;
+            foreach (char ch in tel)
+            {
+                if (char.IsDigit(ch)) digitos++;
+            }
+            if (digitos < 10 || digitos > 15 || tel.Length > 25)
+            {
+                errValidacion.SetError(txtTelefonoCliente, en ? "Invalid phone (10-15 digits)" : "Teléfono inválido (10-15 dígitos)");
+                valido = false;
+            }
+            string correo = txtCorreoCliente.Text.Trim();
+            int idxAt = correo.IndexOf('@');
+            bool correoValido = !string.IsNullOrWhiteSpace(correo)
+                && !correo.Contains(' ')
+                && idxAt > 0
+                && correo.LastIndexOf('@') == idxAt
+                && correo.IndexOf('.', idxAt + 2) > idxAt + 1
+                && !correo.EndsWith(".");
+            if (!correoValido)
             {
                 errValidacion.SetError(txtCorreoCliente, en ? "Invalid email" : "Correo inválido");
                 valido = false;
@@ -1284,8 +1310,13 @@ namespace SistemaSoporteTI.Presentacion
             if (MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgConfirmarEliminacion, EsIngles() ? "Confirm" : "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
                 Cliente sel = _clientesActuales[dgvClientes.CurrentRow.Index];
-                _repoClientes.DarDeBajaCliente(sel.IdCliente);
+                bool eliminadoFisico = _repoClientes.DarDeBajaCliente(sel.IdCliente);
                 RecargarTodosLosDatos();
+                bool en = EsIngles();
+                string msg = eliminadoFisico
+                    ? (en ? "Client permanently deleted (no linked orders or assets)." : "Cliente eliminado permanentemente (sin historial de órdenes ni equipos).")
+                    : (en ? "Client has linked history in SQL Server; logical deactivation (Active = No) was applied to preserve referential integrity." : "El cliente tiene historial en SQL Server; se aplicó baja lógica (Activo = No) para preservar la integridad referencial.");
+                MessageBox.Show(msg, "SQL Server", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -1303,9 +1334,22 @@ namespace SistemaSoporteTI.Presentacion
         private void BtnGuardarEquipo_Click(object? sender, EventArgs e)
         {
             if (dgvClientes.CurrentRow == null || dgvClientes.CurrentRow.Index >= _clientesActuales.Count) return;
-            if (string.IsNullOrWhiteSpace(txtMarcaEquipo.Text) || string.IsNullOrWhiteSpace(txtSerieEquipo.Text))
+            errValidacion.Clear();
+            bool en = EsIngles();
+            bool eqValido = true;
+            if (string.IsNullOrWhiteSpace(txtMarcaEquipo.Text))
             {
-                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgValidacionCampos, EsIngles() ? "Validation" : "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                errValidacion.SetError(txtMarcaEquipo, en ? "Required" : "Requerido");
+                eqValido = false;
+            }
+            if (string.IsNullOrWhiteSpace(txtSerieEquipo.Text))
+            {
+                errValidacion.SetError(txtSerieEquipo, en ? "Required" : "Requerido");
+                eqValido = false;
+            }
+            if (!eqValido)
+            {
+                MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgValidacionCampos, en ? "Validation" : "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             try
@@ -1360,9 +1404,14 @@ namespace SistemaSoporteTI.Presentacion
             if (MessageBox.Show(_gestorIdioma.EtiquetasActuales.MsgConfirmarEliminacion, EsIngles() ? "Confirm" : "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
                 EquipoComputo eq = _equiposClienteActual[dgvEquipos.CurrentRow.Index];
-                _repoClientes.DarDeBajaEquipo(eq.IdEquipo);
+                bool eliminadoFisico = _repoClientes.DarDeBajaEquipo(eq.IdEquipo);
                 CargarEquiposCliente(eq.IdCliente);
                 CargarCombosOrdenes();
+                bool en = EsIngles();
+                string msg = eliminadoFisico
+                    ? (en ? "Asset permanently deleted (no linked order history)." : "Equipo eliminado permanentemente (sin historial de órdenes).")
+                    : (en ? "Asset has linked order history in SQL Server; logical deactivation (Active = No) was applied to preserve referential integrity." : "El equipo cuenta con historial de órdenes en SQL Server; se aplicó baja lógica (Activo = No) para preservar la integridad referencial.");
+                MessageBox.Show(msg, "SQL Server", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -1383,7 +1432,7 @@ namespace SistemaSoporteTI.Presentacion
                 });
             }
             dgvCatalogoSql.DataSource = vista;
-            AplicarEncabezadosTabla(dgvCatalogoSql, _gestorIdioma.EtiquetasActuales.ColumnasCatalogo);
+            AplicarEncabezadosTabla(dgvCatalogoSql, _gestorIdioma.EtiquetasActuales.ColumnasCatalogo, new[] { 130, 110, 480, 150, 140, 150 });
         }
 
         private void BtnCargarCsvMuestra_Click(object? sender, EventArgs e)
@@ -1438,7 +1487,7 @@ namespace SistemaSoporteTI.Presentacion
                 });
             }
             dgvPreviewCsv.DataSource = vista;
-            AplicarEncabezadosTabla(dgvPreviewCsv, _gestorIdioma.EtiquetasActuales.ColumnasPreviewCsv);
+            AplicarEncabezadosTabla(dgvPreviewCsv, _gestorIdioma.EtiquetasActuales.ColumnasPreviewCsv, new[] { 115, 90, 230, 90, 90, 65, 135, 110 });
 
             var sbLog = new StringBuilder();
             sbLog.AppendLine(en ? $"File: {Path.GetFileName(_rutaUltimoCsvAuditado)}" : $"Archivo: {Path.GetFileName(_rutaUltimoCsvAuditado)}");
