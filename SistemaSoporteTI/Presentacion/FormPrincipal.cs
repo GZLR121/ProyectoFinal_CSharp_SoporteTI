@@ -370,6 +370,10 @@ namespace SistemaSoporteTI.Presentacion
                 if (e.ListItem is ItemCatalogo item)
                     e.Value = $"[{item.CodigoSku}] {TraducirNombreCatalogo(item.CodigoSku, item.Nombre)} (${item.PrecioUnitario:N2})";
             };
+            cmbClienteOrden.DropDown += AjustarAnchoDesplegable;
+            cmbEquipoOrden.DropDown += AjustarAnchoDesplegable;
+            cmbTecnicoOrden.DropDown += AjustarAnchoDesplegable;
+            cmbPartidaItem.DropDown += AjustarAnchoDesplegable;
 
             cmbClienteOrden.SelectedIndexChanged += (s, e) => { if (!_actualizandoCombosTraducidos) CmbClienteOrden_SelectedIndexChanged(s, e); };
             cmbTecnicoOrden.SelectedIndexChanged += (s, e) => { if (!_actualizandoCombosTraducidos) ActualizarAgendaTecnicoYValidar(); };
@@ -596,6 +600,20 @@ namespace SistemaSoporteTI.Presentacion
             {
                 combo.SelectedIndex = idx;
             }
+            AjustarAnchoDesplegable(combo, EventArgs.Empty);
+        }
+
+        private static void AjustarAnchoDesplegable(object? sender, EventArgs e)
+        {
+            if (sender is not ComboBox combo || combo.Items.Count == 0) return;
+            int anchoMax = combo.Width;
+            foreach (object item in combo.Items)
+            {
+                string texto = combo.GetItemText(item) ?? string.Empty;
+                int anchoTexto = TextRenderer.MeasureText(texto, combo.Font).Width + SystemInformation.VerticalScrollBarWidth + 20;
+                if (anchoTexto > anchoMax) anchoMax = anchoTexto;
+            }
+            combo.DropDownWidth = Math.Min(anchoMax, 640);
         }
 
         private static void AplicarEncabezadosTabla(DataGridView grid, List<string> nombres, int[]? anchos = null)
