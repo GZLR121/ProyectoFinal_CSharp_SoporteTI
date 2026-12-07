@@ -398,6 +398,10 @@ namespace SistemaSoporteTI.Presentacion
             btnGuardarEquipo.Click += BtnGuardarEquipo_Click;
             btnActualizarEquipo.Click += BtnActualizarEquipo_Click;
             btnEliminarEquipo.Click += BtnEliminarEquipo_Click;
+            foreach (Control ctrl in new Control[] { txtNombreCliente, txtRfcCliente, txtTelefonoCliente, txtCorreoCliente, txtMarcaEquipo, txtSerieEquipo })
+            {
+                ctrl.TextChanged += (s, e) => { if (s is Control c) errValidacion.SetError(c, string.Empty); };
+            }
 
             // Catálogo CSV
             txtBuscarCatalogo.TextChanged += (s, e) => CargarCatalogoSql();
@@ -1167,6 +1171,7 @@ namespace SistemaSoporteTI.Presentacion
 
         private void DgvClientes_SelectionChanged(object? sender, EventArgs e)
         {
+            errValidacion.Clear();
             if (dgvClientes.CurrentRow == null || dgvClientes.CurrentRow.Index < 0 || dgvClientes.CurrentRow.Index >= _clientesActuales.Count)
                 return;
 
@@ -1207,6 +1212,7 @@ namespace SistemaSoporteTI.Presentacion
 
         private void DgvEquipos_SelectionChanged(object? sender, EventArgs e)
         {
+            errValidacion.Clear();
             if (dgvEquipos.CurrentRow == null || dgvEquipos.CurrentRow.Index < 0 || dgvEquipos.CurrentRow.Index >= _equiposClienteActual.Count)
                 return;
 
