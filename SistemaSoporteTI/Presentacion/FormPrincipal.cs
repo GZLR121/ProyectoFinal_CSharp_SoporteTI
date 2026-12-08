@@ -72,6 +72,7 @@ namespace SistemaSoporteTI.Presentacion
         private string _rutaUltimoCsvAuditado = string.Empty;
         private bool _actualizandoComboIdioma;
         private bool _actualizandoCombosTraducidos;
+        private bool _ordenEnCapturaModificada;
 
         /// <summary>
         /// Inicializa dependencias, asegura la base de datos SQL Server, carga la configuración JSON y aplica el idioma inicial.
@@ -332,6 +333,8 @@ namespace SistemaSoporteTI.Presentacion
 
         private void SuscribirEventos()
         {
+            Load += FormPrincipal_Load;
+            FormClosing += FormPrincipal_FormClosing;
             _gestorIdioma.IdiomaCambiado += GestorIdioma_IdiomaCambiado;
             _servicioConfig.ConfiguracionActualizada += ServicioConfig_ConfiguracionActualizada;
 
@@ -381,6 +384,7 @@ namespace SistemaSoporteTI.Presentacion
             dtpFechaAgenda.ValueChanged += (s, e) => ActualizarAgendaTecnicoYValidar();
             dtpHoraInicio.ValueChanged += (s, e) => { ActualizarAgendaTecnicoYValidar(); RecalcularDesgloseOrdenEnVivo(); };
             numDuracionMin.ValueChanged += (s, e) => ActualizarAgendaTecnicoYValidar();
+            txtDiagnostico.TextChanged += (s, e) => _ordenEnCapturaModificada = !string.IsNullOrWhiteSpace(txtDiagnostico.Text) || _partidasEnCaptura.Count > 1;
             btnAgregarPartida.Click += BtnAgregarPartida_Click;
             btnQuitarPartida.Click += BtnQuitarPartida_Click;
             btnAgendarOrden.Click += BtnAgendarOrden_Click;
@@ -413,6 +417,31 @@ namespace SistemaSoporteTI.Presentacion
             // Configuración JSON
             btnProbarConexion.Click += BtnProbarConexion_Click;
             btnGuardarConfigJson.Click += BtnGuardarConfigJson_Click;
+        }
+
+        private void FormPrincipal_Load(object? sender, EventArgs e)
+        {
+            if (dgvTableroOrdenes.Rows.Count > 0)
+            {
+                dgvTableroOrdenes.Focus();
+            }
+        }
+
+        private void FormPrincipal_FormClosing(object? sender, FormClosingEventArgs e)
+        {
+            if (!_ordenEnCapturaModificada || e.CloseReason != CloseReason.UserClosing) return;
+
+            bool en = EsIngles();
+            DialogResult respuesta = MessageBox.Show(
+                en ? "You have an unsaved service order in progress. Exit anyway?" : "Tiene una orden en captura sin guardar. ¿Desea salir de todas formas?",
+                en ? "Confirm Exit" : "Confirmar Salida",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (respuesta != DialogResult.Yes)
+            {
+                e.Cancel = true;
+            }
         }
 
         private void PoblarSelectorIdiomas()
@@ -970,6 +999,7 @@ namespace SistemaSoporteTI.Presentacion
                 });
             }
 
+            _ordenEnCapturaModificada = true;
             RefrescarGridPartidas();
             RecalcularDesgloseOrdenEnVivo();
         }
@@ -978,6 +1008,7 @@ namespace SistemaSoporteTI.Presentacion
         {
             if (dgvPartidasOrden.CurrentRow == null || dgvPartidasOrden.CurrentRow.Index >= _partidasEnCaptura.Count) return;
             _partidasEnCaptura.RemoveAt(dgvPartidasOrden.CurrentRow.Index);
+            _ordenEnCapturaModificada = true;
             RefrescarGridPartidas();
             RecalcularDesgloseOrdenEnVivo();
         }
@@ -1107,6 +1138,7 @@ namespace SistemaSoporteTI.Presentacion
                 _repoOrdenes.CrearOrdenTransaccional(nuevaOrden);
                 _partidasEnCaptura.Clear();
                 txtDiagnostico.Clear();
+                _ordenEnCapturaModificada = false;
                 RefrescarGridPartidas();
                 RecargarTodosLosDatos();
                 MessageBox.Show(string.Format(et.MsgOrdenCreada, nuevaOrden.Folio, nuevaOrden.Total, _configuracion.Moneda), tituloOrden, MessageBoxButtons.OK, MessageBoxIcon.Information);
